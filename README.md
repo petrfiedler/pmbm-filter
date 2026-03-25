@@ -53,15 +53,32 @@ To run a simulation, you typically set up a dynamic model, configure the simulat
 Example:
 
 ```python
+import numpy as np
 from Simulator import Simulator
 from CVM import CVM
+from GaussianMixture import GaussianMixture
 
-# Define your Constant Velocity Model (or other dynamics model)
-model = CVM()
+# 1. Define the Constant Velocity Model (q: process noise, r: measurement noise)
+model = CVM(q=0.05, r=0.5)
 
-# Initialize the simulator with the model
-simulator = Simulator(model=model)
+# 2. Define the birth intensity (Poisson components where new targets appear)
+birth_intensity = GaussianMixture(
+    mean=[np.array([50, 50, 0, 0])], 
+    covariance=[np.diag([1, 1, 5, 5])], 
+    weight=[0.1]
+)
 
-# Run the simulation and generate the animation
-simulator.run()
+# 3. Initialize the Simulator with the required parameters
+simulator = Simulator(
+    size=(100, 100),                          # Radar view boundaries
+    clutter_intensity_per_unit=0.00005,       # Clutter density
+    model=model,                              # Target dynamics 
+    birth_intensity=birth_intensity,          # Creation pattern
+    survival_probability=1.0,                 # P_S
+    detection_probability=0.99                # P_D
+)
+
+# 4. Simulate for a specified number of steps (e.g., 50 time steps)
+# This handles the internal radar scans, running the PMBM filter, and an animation
+simulator.simulate(50)
 ```
